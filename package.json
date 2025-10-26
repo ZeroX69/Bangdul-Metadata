@@ -1,6 +1,6 @@
 {
   "name": "bangdull-ai",
-  "version": "1.0.0",
+  "version": "1.0.3",
   "description": "Aplikasi Generatif AI Desktop",
   "main": "main.js",
   "scripts": {
@@ -12,7 +12,7 @@
   "author": "Anda",
   "license": "ISC",
   "devDependencies": {
-    "electron": "^31.7.7",
+    "electron": "31.7.7",
     "electron-builder": "^24.13.3"
   },
   "dependencies": {

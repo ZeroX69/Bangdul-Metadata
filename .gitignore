@@ -1,0 +1,18 @@
+# Log dan file sistem
+.DS_Store
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Folder dependensi (WAJIB!)
+node_modules/
+library/
+
+# Folder build (Hasil dari 'npm run pack' atau 'npm run release')
+dist/
+release/
+build/
+
+# File sensitif (jika ada)
+.env

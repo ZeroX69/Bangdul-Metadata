@@ -7,7 +7,6 @@ yarn-error.log*
 
 # Folder dependensi (WAJIB!)
 node_modules/
-library/
 
 # Folder build (Hasil dari 'npm run pack' atau 'npm run release')
 dist/

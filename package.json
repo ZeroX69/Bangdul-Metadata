@@ -1,46 +1,52 @@
 {
-  "name": "bangdull-ai",
-  "version": "1.0.3",
-  "description": "Aplikasi Generatif AI Desktop",
-  "main": "main.js",
+  "name": "metadata-processor",
+  "version": "1.0.0",
+  "description": "An app to generate and embed metadata into images using Gemini API.",
+  "main": "index.js",
   "scripts": {
     "start": "electron .",
     "pack": "electron-builder",
     "release": "electron-builder --publish always"
   },
   "keywords": [],
-  "author": "Anda",
+  "author": "BangduLL",
   "license": "ISC",
   "devDependencies": {
-    "electron": "31.7.7",
+    "electron": "^31.0.1",
     "electron-builder": "^24.13.3"
   },
   "dependencies": {
-    "axios": "^1.7.2",
-    "electron-log": "^5.1.7",
-    "electron-updater": "^6.6.2",
-    "form-data": "^4.0.0"
+    "exiftool-vendored": "^31.1.0",
+    "fast-xml-parser": "^5.3.0",
+    "ffmpeg-static": "^5.2.0",
+    "pdfkit": "^0.15.2",
+    "piexifjs": "^1.0.6",
+    "sharp": "^0.33.5",
+    "electron-updater": "^6.3.1",
+    "electron-log": "^5.1.7"
   },
   "build": {
-    "appId": "com.bangdull.ai",
-    "productName": "BangDull Ai",
+    "appId": "com.bangdull.metadataprocessor",
+    "productName": "BangduLL Metadata",
     "files": [
-      "main.js",
+      "index.js",
+      "index.html",
       "preload.js",
-      "bangdul_ai.html",
-      "package.json",
-      "assets/"
-    ],
-    "extraResources": [
-      {
-        "from": "library",
-        "to": "library"
-      }
+      "jpeg-embedder.js",
+      "png-embedder.js",
+      "video-embedder.js",
+      "Vector-embedder.js",
+      "node_modules/**/*",
+      "assets/**/*"
     ],
     "win": {
       "target": "nsis",
       "icon": "assets/icon.ico"
     },
+    "asarUnpack": [
+      "**/node_modules/ffmpeg-static/**",
+      "**/node_modules/exiftool-vendored/**"
+    ],
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true
@@ -48,7 +54,7 @@
     "publish": {
       "provider": "github",
       "owner": "ZeroX69",
-      "repo": "BANGDULL-Ai-Windows"
+      "repo": "Bangdul-Metadata"
     }
   }
 }

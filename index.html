@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BangduLL Metadata</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        :root {
+            --bg-color: #1A1B1E; --card-color: #25262B; --border-color: #373A40;
+            --text-color: #E9ECEF; --text-secondary-color: #868E96; --input-bg: #1A1B1E;
+            --primary-color: #E9ECEF; --primary-text-color: #1A1B1E; --primary-hover-color: #ced4da;
+            --secondary-color: #373A40; --secondary-text-color: #E9ECEF; --secondary-hover-color: #495057;
+            --destructive-color: #E03131; --destructive-hover-color: #C92A2A;
+            --success-color: #2F9E44; --success-color-light: #2B8A3E;
+            --font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+        body.light-theme {
+            --bg-color: #F8F9FA; --card-color: #FFFFFF; --border-color: #DEE2E6;
+            --text-color: #212529; --text-secondary-color: #6C757D; --input-bg: #F1F3F5;
+            --primary-color: #212529; --primary-text-color: #FFFFFF; --primary-hover-color: #343a40;
+            --secondary-color: #F1F3F5; --secondary-text-color: #212529; --secondary-hover-color: #E9ECEF;
+            --success-color: #2B8A3E; --success-color-light: #2F9E44;
+        }
+        body { font-family: var(--font-family); background-color: var(--bg-color); color: var(--text-color); -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; font-size: 12px; }
+        .main-container { background-color: var(--bg-color); }
+        .card { background-color: var(--card-color); border: 1px solid var(--border-color); border-radius: 8px; }
+        .app-title { font-weight: 600; font-size: 14px; color: var(--text-color); }
+        .card-title { font-weight: 600; font-size: 13px; color: var(--text-color); }
+        .input-field { background-color: var(--input-bg); border: 1px solid var(--border-color); color: var(--text-color); border-radius: 6px; }
+        .input-field:focus { outline: none; border-color: var(--text-secondary-color); box-shadow: none; }
+        .btn { border-radius: 6px; padding: 4px 12px; font-weight: 500; transition: background-color: 0.2s ease-in-out; border: 1px solid var(--border-color); display: flex; align-items: center; justify-content: center; }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .btn-primary { background-color: var(--primary-color); color: var(--primary-text-color); border-color: transparent; }
+        .btn-primary:hover:not(:disabled) { background-color: var(--primary-hover-color); }
+        .btn-secondary { background-color: var(--secondary-color); color: var(--secondary-text-color); border: 1px solid var(--border-color); }
+        .btn-secondary:hover:not(:disabled) { background-color: var(--secondary-hover-color); }
+        .btn-destructive { background-color: var(--destructive-color); color: white; border-color: transparent; }
+        .btn-destructive:hover:not(:disabled) { background-color: var(--destructive-hover-color); }
+        .btn-cancel { background-color: var(--destructive-color); color: white; border-color: transparent; }
+        .btn-cancel:hover:not(:disabled) { background-color: var(--destructive-hover-color); }
+        
+        /* Scrollbar untuk Logs dan Queue */
+        #logs-container::-webkit-scrollbar, #queue-list::-webkit-scrollbar { width: 8px; }
+        #logs-container::-webkit-scrollbar-track, #queue-list::-webkit-scrollbar-track { background: var(--input-bg); }
+        #logs-container::-webkit-scrollbar-thumb, #queue-list::-webkit-scrollbar-thumb { background: #555e69; border-radius: 4px; }
+        
+        /* Log Colors */
+        .log-info { color: var(--text-color); }
+        .log-success { color: var(--success-color); }
+        .log-error { color: #E03131; }
+        .log-warning, .log-highlight { color: #F59F00; }
+        .log-info-blue { color: #1971C2; }
+        body.light-theme .log-success { color: var(--success-color-light); }
+        body.light-theme .log-error { color: #C92A2A; }
+        body.light-theme .log-warning, body.light-theme .log-highlight { color: #E67700; }
+        body.light-theme .log-info-blue { color: #1864AB; }
+
+        /* Sembunyikan pengaturan mode 'paid' jika 'api-key-paid' tidak dicentang */
+        .setting-paid { display: block; }
+        body:not(.paid-mode) .setting-paid { display: none; }
+        
+        /* --- Gaya Panel Antrian Baru --- */
+        #queue-panel { height: calc(100vh - 1rem); /* Tinggi penuh dikurangi padding body */ }
+        #queue-list { height: calc(100% - 190px); /* Tinggi panel dikurangi header & footer */ }
+        .queue-item {
+            display: grid; grid-template-columns: 40px 24px 24px 1fr;
+            gap: 8px; align-items: center; padding: 6px;
+            border-bottom: 1px solid var(--border-color);
+            transition: background-color 0.2s;
+        }
+        .queue-item:hover { background-color: var(--secondary-color); }
+        .queue-thumbnail {
+            width: 40px; height: 40px; object-fit: cover; border-radius: 4px;
+            background-color: var(--input-bg); border: 1px solid var(--border-color);
+        }
+        .queue-filename {
+            font-size: 11px; color: var(--text-secondary-color);
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+        /* --- PERUBAHAN NAMA STATUS --- */
+        .queue-item.status-success .queue-filename { color: var(--text-color); }
+        .queue-item.status-failed .queue-filename { color: #E03131; text-decoration: line-through; }
+        .queue-item.status-pending .queue-filename { color: var(--text-secondary-color); }
+        .queue-item.status-processing .queue-filename { color: #1971C2; } /* Biru saat proses */
+        
+        /* Ikon Status */
+        .status-icon, .eye-icon {
+            width: 24px; height: 24px; display: flex; align-items: center; justify-content: center;
+            color: var(--text-secondary-color);
+        }
+        .eye-icon { cursor: pointer; }
+        .eye-icon:hover { color: var(--success-color); }
+        
+        /* Ikon SVG (disembunyikan by default) */
+        .icon-loading, .icon-check, .icon-error { display: none; }
+        
+        /* Tampilkan ikon yang benar berdasarkan status */
+        .queue-item.status-processing .icon-loading { display: block; }
+        .queue-item.status-success .icon-check { display: block; color: var(--success-color); }
+        .queue-item.status-failed .icon-error { display: block; color: #E03131; }
+        /* --- PERBAIKAN: Tampilkan ikon "pending" (jam) saat status pending --- */
+        .queue-item.status-pending .icon-pending { display: block; color: var(--text-secondary-color); }
+        
+        /* Ikon SVG (disembunyikan by default) */
+        /* --- PENAMBAHAN: Tambahkan .icon-pending --- */
+        .icon-loading, .icon-check, .icon-error, .icon-pending { display: none; }
+        
+        /* Animasi putar untuk loading */
+        @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+        .icon-loading { animation: spin 1s linear infinite; }
+
+        /* Progress Ring */
+        #progress-ring-text {
+            position: absolute; top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 14px; font-weight: 600;
+        }
+    </style>
+</head>
+<body class="p-2 h-screen overflow-hidden">
+    <!-- SCRIPT MOCK UNTUK PRATINJAU -->
+    <script>
+        if (typeof window.electronAPI === 'undefined') {
+            window.electronAPI = {
+                selectFolder: async () => "C:\\Folder\\Contoh",
+                getMediaPreviews: async (path) => ({ 
+                    success: true, 
+                    filenames: Array.from({length: 50}, (_, i) => ({ filename: `file_mock_${i+1}_very_long_name.jpg`, globalIndex: i })) 
+                }),
+                checkApi: async () => {}, startProcessing: () => {}, showCancelConfirmation: () => {}, saveKeys: () => {}, loadKeys: () => ({success: true, keys: ""}), deleteKeys: () => {}, saveSettings: () => {}, loadSettings: () => ({success: true, settings: {theme: 'dark', 'api-key-paid': true, 'input-folder': 'C:\\Mock\\Folder'}}), importKeysFromTxt: () => {}, exportKeysToTxt: () => {},
+                onLogMessage: () => {}, onProcessingStart: () => {}, onUpdateTotalCount: () => {}, onUpdateImageStatus: () => {}, onProcessingFinished: () => {}, // Diganti ke onUpdateImageStatus
+                onInputFolderSelected: () => {} // Mock
+            };
+        }
+    </script>
+    
+    <!-- PERUBAHAN TATA LETAK: Menjadi max-w-7xl dan grid-cols-3 -->
+    <div class="max-w-3xl mx-auto main-container grid grid-cols-1 md:grid-cols-3 gap-3 h-screen">
+        
+        <!-- Kolom Kiri & Tengah (Konten Asli) -->
+        <div class="md:col-span-2 space-y-3 overflow-y-auto pb-4">
+            
+            <!-- PERUBAHAN: Teks judul diganti dengan logo -->
+            <!-- Area Logo -->
+            <!-- PERUBAHAN: items-center -> items-baseline, tambah gap-2 -->
+            <div class="w-full h-12 flex justify-start items-center gap-2 mb-2"> 
+                <!-- 
+                    GANTI 'logo.png' dengan nama file logo Anda.
+                    Pastikan file logo Anda ada di dalam folder 'assets' di root proyek Anda.
+                -->
+                <img src="assets/logo.png" alt="Logo Aplikasi" class="h-28 w-auto"> <!-- Tinggi logo diatur ke h-20 -->
+                
+                <!-- BARU: Teks Versi -->
+                <!-- Anda bisa ganti style="color: #FF69B4;" (pink) dengan warna lain jika mau -->
+                <span id="app-version" class="text-sm font-bold" style="color: #52eb0b;"></span>
+            </div>
+            <!-- AKHIR PERUBAHAN -->
+
+            <div class="space-y-3">
+                <!-- Card: Folder I/O -->
+                <div class="card p-3 space-y-2">
+                    <div class="flex items-center gap-3">
+                        <label for="input-folder" class="w-24 font-medium">Input Folder:</label>
+                        <input type="text" id="input-folder" class="input-field w-full px-2 py-1" readonly placeholder="Select a folder...">
+                        <button id="browse-input" class="btn btn-secondary px-4 whitespace-nowrap">Browse</button>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <label for="output-folder" class="w-24 font-medium">Output Folder:</label>
+                        <input type="text" id="output-folder" class="input-field w-full px-2 py-1" readonly placeholder="Select a folder...">
+                        <button id="browse-output" class="btn btn-secondary px-4 whitespace-nowrap">Browse</button>
+                    </div>
+                </div>
+
+                <!-- Grid untuk API & Settings -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <!-- Card: API Keys -->
+                    <div class="card p-3">
+                        <div class="flex justify-between items-center mb-2">
+                            <h2 class="card-title">Api Keys/Max 5</h2>
+                            <div class="flex items-center gap-2">
+                                <input id="api-key-paid" type="checkbox" class="setting-input h-4 w-4 rounded border-[var(--border-color)] text-[var(--primary-color)] focus:ring-[var(--primary-color)] bg-[var(--input-bg)]">
+                                <label for="api-key-paid" class="font-medium text-xs">Api Key Paid</label>
+                            </div>
+                        </div>
+                        <p id="api-key-note" class="text-xs text-[var(--text-secondary-color)] mb-2">Hanya 5 API key pertama dari daftar yang akan digunakan.</p>
+                        <div class="flex flex-col gap-2">
+                            <textarea id="api-key" class="input-field w-full h-24 p-2 font-mono text-xs" placeholder="Masukkan satu API Key per baris..."></textarea>
+                            <div class="grid grid-cols-2 gap-2">
+                                <button id="check-api-btn" class="btn btn-primary">Check API</button>
+                                <button id="import-keys-btn" class="btn btn-secondary">Import</button>
+                                <button id="export-keys-btn" class="btn btn-secondary">Export</button>
+                                <button id="delete-keys-btn" class="btn btn-destructive">Clear & Delete</button>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Card: Settings -->
+                    <div class="card p-3">
+                        <h2 class="card-title mb-2">Settings</h2>
+                        <div class="grid grid-cols-2 gap-x-3 gap-y-2">
+                            <!-- Pengaturan Umum -->
+                            <div><label for="title-limit" class="block mb-1 font-medium">Title (words)</label><input type="number" id="title-limit" value="10" class="input-field w-full text-center py-1 setting-input"></div>
+                            <div><label for="keywords" class="block mb-1 font-medium">Keywords</label><input type="number" id="keywords" value="49" class="input-field w-full text-center py-1 setting-input"></div>
+                            
+                            <!-- PENAMBAHAN: Checkbox Deskripsi -->
+                            <div class="col-span-2 flex items-center gap-2 mt-1">
+                                <input id="generate-description" type="checkbox" class="setting-input h-4 w-4 rounded border-[var(--border-color)] text-[var(--primary-color)] focus:ring-[var(--primary-color)] bg-[var(--input-bg)]">
+                                <label for="generate-description" class="font-medium text-xs">Generate Description (Deskripsi)</label>
+                            </div>
+                            <!-- AKHIR PENAMBAHAN -->
+                            
+                            <!-- Pengaturan Khusus Mode Paid -->
+                            <div class="setting-paid pt-2"><label for="workers" class="block mb-1 font-medium">Workers</label><input type="number" id="workers" value="5" min="1" class="input-field w-full text-center py-1 setting-input"></div>
+                            <div class="setting-paid pt-2"><label for="delay" class="block mb-1 font-medium">Delay (s)</label><input type="number" id="delay" value="5" class="input-field w-full text-center py-1 setting-input"></div>
+                            <div class="col-span-2 setting-paid"><label for="rate-limit" class="block mb-1 font-medium">Rate Limit (Requests per Minute)</label><input type="number" id="rate-limit" value="55" min="1" class="input-field w-full text-center py-1 setting-input"></div>
+                            <div class="col-span-2 setting-paid"><label for="models" class="block mb-1 font-medium">Model</label><select id="models" class="input-field w-full py-1 px-2 setting-input">
+                                    <option>gemini-2.0-flash-lite</option>
+                                    <option>gemini-2.0-flash-001</option>                         
+                                    <option>gemini-2.5-pro</option>
+                                    <option>gemini-2.5-flash-lite</option>
+                                    <option>gemini-2.5-flash-lite-preview-09-2025</option>
+                                    <option>gemini-2.5-flash</option>
+                                    <option>gemini-2.5-flash-preview-09-2025</option>
+                                    <option>gemini-pro-vision</option>
+                            </select></div>
+                            
+                            <!-- Pengaturan Tema (Selalu Tampil) -->
+                            <div class="col-span-2"><label for="theme" class="block mb-1 font-medium">Theme</label><select id="theme" class="input-field w-full py-1 px-2 setting-input"><option value="dark">Dark</option><option value="light">Light</option></select></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card: Logs -->
+                <div class="card p-3 flex flex-col">
+                    <div id="process-controls" class="mb-2">
+                        <button id="process-btn" class="btn btn-primary w-full py-2 text-sm">Start Batch Processing</button>
+                    </div>
+                    <div class="flex justify-between items-center mb-1">
+                        <h2 class="card-title">Logs</h2>
+                        <button id="clear-log-btn" class="text-gray-400 hover:text-white" title="Clear logs"><svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-4v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg></button>
+                    </div>
+                    <!-- Log container with fixed height -->
+                    <div id="logs-container" class="input-field w-full p-2 font-mono text-xs overflow-y-auto" style="height: 12rem;"></div>
+                </div>
+
+                <footer class="text-center text-xs pt-2" style="color: var(--text-secondary-color);">&copy; BangduLL 2025 - Ver 1.0 (Desktop)</footer>
+            </div>
+        </div>
+        
+        <!-- --- PANEL ANTRIAN BARU (KOLOM KANAN) --- -->
+        <div class="md:col-span-1">
+            <div id="queue-panel" class="card flex flex-col">
+                <!-- Header Panel -->
+                <div class="p-3 border-b border-[var(--border-color)]">
+                    <h2 class="card-title">Antrian Proses</h2>
+                </div>
+                
+                <!-- Daftar Antrian (Scrollable) -->
+                <div id="queue-list" class="flex-grow overflow-y-auto">
+                    <p id="queue-placeholder" class="p-4 text-center text-xs text-[var(--text-secondary-color)]">
+                        Pilih Input Folder untuk melihat antrian file di sini...
+                    </p>
+                    <!-- Item antrian akan ditambahkan di sini oleh JS -->
+                </div>
+                
+                <!-- Footer Panel (Progress Bar) -->
+                <div id="queue-footer" class="p-3 border-t border-[var(--border-color)] space-y-2">
+                    <div class="flex justify-between items-center text-xs font-medium text-[var(--text-secondary-color)]">
+                        <span class="font-bold text-sm log-success">
+                            <span id="queue-processed-count">0</span> / <span id="queue-total-count" class="text-[var(--text-secondary-color)]">0</span>
+                        </span>
+                        <span>Total Progress</span>
+                    </div>
+                    <div class="relative w-full flex justify-center items-center">
+                        <svg class="h-20 w-20 transform -rotate-90" viewBox="0 0 120 120">
+                            <circle class="text-[var(--input-bg)]" stroke-width="8" stroke="currentColor" fill="transparent" r="52" cx="60" cy="60" />
+                            <circle id="progress-ring-circle" class="text-[var(--success-color)]"
+                                stroke-width="8" stroke-linecap="round" stroke="currentColor" fill="transparent"
+                                r="52" cx="60" cy="60"
+                                style="stroke-dasharray: 326.7; stroke-dashoffset: 326.7; transition: stroke-dashoffset 0.5s;" />
+                        </svg>
+                        <div id="progress-ring-text" class="absolute font-bold text-lg">0%</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+    
+    <script>
+        // --- SVG IKON (didefinisikan di sini agar mudah digunakan) ---
+        const ICON_LOADING = `<svg class="icon-loading h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" stroke-linecap="round" stroke-linejoin="round" /></svg>`;
+        const ICON_CHECK = `<svg class="icon-check h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>`;
+        const ICON_ERROR = `<svg class="icon-error h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>`;
+        const ICON_EYE = `<svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>`;
+        // --- PENAMBAHAN: Ikon "pending" (jam) ---
+        const ICON_PENDING = `<svg class="icon-pending h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6l4 2M12 22a10 10 0 110-20 10 10 0 010 20z"></path></svg>`;
+        
+        // --- Placeholder untuk lazy loading ---
+        const BLANK_SVG = `data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1'%3E%3C/svg%3E`;
+        const PLACEHOLDER_IMG = `data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 fill=%27none%27 viewBox=%270 0 24 24%27 stroke-width=%271.5%27 stroke='%23373A40%27%3E%3Cpath stroke-linecap=%27round%27 stroke-linejoin=%27round%27 d=%27M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z%27 /%3E%3C/svg%3E`;
+        
+        document.addEventListener('DOMContentLoaded', async () => {
+            const inputFolderEl = document.getElementById('input-folder');
+            const outputFolderEl = document.getElementById('output-folder');
+            const apiKeyEl = document.getElementById('api-key');
+            const apiKeyPaidEl = document.getElementById('api-key-paid');
+            const apiKeyNoteEl = document.getElementById('api-key-note');
+            const logsContainer = document.getElementById('logs-container');
+            const processControls = document.getElementById('process-controls');
+            // Counter lama (di panel log) - kita akan sembunyikan nanti jika tidak perlu
+            const processedCountEl = document.getElementById('processed-count'); 
+            const totalCountEl = document.getElementById('total-count'); 
+            const checkApiBtn = document.getElementById('check-api-btn');
+            const modelsDropdown = document.getElementById('models');
+            
+            // --- BARU: Muat Versi Aplikasi ---
+            // --- PERBAIKAN: Ditambahkan logika keamanan ---
+            const versionEl = document.getElementById('app-version');
+            if (versionEl && window.electronAPI && typeof window.electronAPI.getAppVersion === 'function') {
+                try {
+                const appVersion = await window.electronAPI.getAppVersion();
+                versionEl.textContent = `V${appVersion}`;
+            } catch (err) {
+                    versionEl.textContent = 'V_ERR';
+                    versionEl.style.color = '#E03131';
+                    console.error('Gagal memuat versi (async):', err);
+                }
+            } else if (versionEl) {
+                // Tampilkan error jika fungsi tidak ditemukan
+                versionEl.textContent = 'V_ERR';
+                versionEl.style.color = '#E03131'; // Warna error
+                console.error('Gagal memuat versi: window.electronAPI.getAppVersion() tidak ditemukan. Pastikan preload.js sudah benar dan aplikasi di-restart.');
+            }
+            // --- AKHIR PERBAIKAN ---
+
+            // --- Elemen Panel Antrian Baru ---
+            const queueList = document.getElementById('queue-list');
+            const queuePlaceholder = document.getElementById('queue-placeholder');
+            const queueProcessedCount = document.getElementById('queue-processed-count');
+            const queueTotalCount = document.getElementById('queue-total-count');
+            const progressRingCircle = document.getElementById('progress-ring-circle');
+            const progressRingText = document.getElementById('progress-ring-text');
+            const progressRingRadius = progressRingCircle.r.baseVal.value;
+            const progressRingCircumference = 2 * Math.PI * progressRingRadius;
+            progressRingCircle.style.strokeDasharray = `${progressRingCircumference} ${progressRingCircumference}`;
+            progressRingCircle.style.strokeDashoffset = progressRingCircumference;
+            
+            let totalFiles = 0;
+            let finishedFiles = 0; // Ganti nama dari processedFiles
+            let currentInputPath = ''; // Path untuk thumbnail
+
+            // Model gratis default
+            const FREE_MODEL_DEFAULT = 'gemini-2.0-flash-lite';
+
+            function logMessage({ message, type }) { 
+                const now = new Date();
+                const timestamp = `[${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}:${now.getSeconds().toString().padStart(2, '0')}]`;
+                const logEntry = document.createElement('div');
+                logEntry.textContent = `${timestamp} ${message}`;
+                const typeToClass = { info: 'log-info', success: 'log-success', error: 'log-error', warning: 'log-warning', highlight: 'log-highlight', 'info-blue': 'log-info-blue' };
+                logEntry.className = typeToClass[type] || 'log-info';
+                logsContainer.appendChild(logEntry);
+                logsContainer.scrollTop = logsContainer.scrollHeight;
+             }
+            
+            // Fungsi untuk menampilkan/menyembunyikan pengaturan 'Paid'
+            function togglePaidSettings(isPaid) {
+                document.body.classList.toggle('paid-mode', isPaid);
+            }
+
+            async function saveSettings() { 
+                const settings = {};
+                document.querySelectorAll('.setting-input').forEach(input => { 
+                    if (input.type === 'checkbox') {
+                        settings[input.id] = input.checked;
+                    } else {
+                        settings[input.id] = input.type === 'number' ? input.valueAsNumber : input.value; 
+                    }
+                });
+                // Simpan juga path folder
+                settings['input-folder'] = inputFolderEl.value;
+                settings['output-folder'] = outputFolderEl.value;
+                await window.electronAPI.saveSettings(settings);
+            }
+
+            // --- PERBAIKAN: Fungsi terpusat untuk memuat dan menampilkan antrian ---
+            async function loadAndDisplayQueue(path) {
+                if (!path) {
+                    queueList.innerHTML = '';
+                    queuePlaceholder.textContent = 'Pilih Input Folder untuk melihat antrian file di sini...';
+                    queuePlaceholder.style.display = 'block';
+                    updateProgress(0, 0);
+                    if(totalCountEl) totalCountEl.textContent = 0;
+                    queueTotalCount.textContent = 0;
+                    return;
+                }
+                
+                // Set path global untuk thumbnail
+                currentInputPath = path.replace(/\\/g, '/');
+                inputFolderEl.value = path;
+                
+                // Panggil backend untuk daftar file
+                const result = await window.electronAPI.getMediaPreviews(path);
+                
+                queueList.innerHTML = ''; // Kosongkan daftar
+                if (result.success && result.filenames.length > 0) {
+                    queuePlaceholder.style.display = 'none';
+                    result.filenames.forEach(fileObject => {
+                        const item = createQueueItem(fileObject);
+                        queueList.appendChild(item);
+                    });
+                    // Aktifkan lazy loading setelah item ditambahkan
+                    initLazyLoading();
+                } else if (result.success) {
+                    queuePlaceholder.textContent = 'Tidak ada file media yang ditemukan di folder ini.';
+                    queuePlaceholder.style.display = 'block';
+                } else {
+                    queuePlaceholder.textContent = 'Gagal memuat file.';
+                    queuePlaceholder.style.display = 'block';
+                }
+                
+                // Update total count
+                totalFiles = result.success ? result.filenames.length : 0;
+                if(totalCountEl) totalCountEl.textContent = totalFiles;
+                queueTotalCount.textContent = totalFiles;
+                updateProgress(0, totalFiles);
+            }
+            
+            async function loadSettings() { 
+                const result = await window.electronAPI.loadSettings();
+                let loadedInputPath = null;
+                if (result.success) {
+                    Object.entries(result.settings).forEach(([id, value]) => {
+                        const input = document.getElementById(id);
+                        if (input) {
+                            if (input.type === 'checkbox') {
+                                input.checked = value;
+                            } else {
+                                input.value = value;
+                            }
+                            if (id === 'theme') document.body.classList.toggle('light-theme', value === 'light');
+                            if (id === 'api-key-paid') togglePaidSettings(value);
+                            
+                            // Jika memuat folder input dari settings, simpan path-nya
+                            if (id === 'input-folder' && value) {
+                                loadedInputPath = value;
+                            }
+                        }
+                    });
+                    logMessage({ message: "Settings loaded.", type: 'info' });
+                } else {
+                    // Jika tidak ada settings, set default
+                    togglePaidSettings(apiKeyPaidEl.checked);
+                }
+
+                // --- PERBAIKAN: Panggil loadAndDisplayQueue SETELAH loop settings ---
+                if (loadedInputPath) {
+                    await loadAndDisplayQueue(loadedInputPath);
+                }
+            }
+            
+            // Event listener untuk SEMUA input pengaturan
+            document.querySelectorAll('.setting-input').forEach(input => input.addEventListener('change', saveSettings));
+            // Event listener khusus untuk tema
+            document.getElementById('theme').addEventListener('change', (e) => document.body.classList.toggle('light-theme', e.target.value === 'light'));
+            // Event listener khusus untuk checkbox 'Paid'
+            apiKeyPaidEl.addEventListener('change', (e) => togglePaidSettings(e.target.checked));
+
+
+            // --- Fungsi Lazy Loading ---
+            let lazyLoadObserver;
+            function initLazyLoading() {
+                if (lazyLoadObserver) lazyLoadObserver.disconnect();
+                
+                lazyLoadObserver = new IntersectionObserver((entries, observer) => {
+                    entries.forEach(entry => {
+                        // --- PERBAIKAN: Hanya jalankan jika item MASUK ke layar ---
+                        if (entry.isIntersecting) {
+                            const img = entry.target;
+                            const src = img.dataset.src;
+                            
+                            if (src) {
+                                // Ganti placeholder SVG dengan gambar asli
+                                // Tambahkan timestamp unik untuk menghindari caching
+                                img.src = `${src}?v=${new Date().getTime()}`;
+                                img.removeAttribute('data-src');
+                            }
+                            
+                            // --- PERBAIKAN: Berhenti mengamati gambar ini setelah dimuat ---
+                            // Ini mencegah logika 'else' (yang menghapus gambar) berjalan
+                            observer.unobserve(img);
+                        }
+                        // --- BLOK 'ELSE' DIHAPUS ---
+                        // Tidak ada lagi logika untuk menghapus gambar saat keluar layar
+                    });
+                }, { 
+                    root: queueList, // Scroll terjadi di dalam queueList
+                    rootMargin: "200px 0px 200px 0px" // Muat 200px di atas/bawah area pandang
+                });
+                
+                document.querySelectorAll('#queue-list .queue-thumbnail').forEach(img => {
+                    lazyLoadObserver.observe(img);
+                });
+            }
+
+            // --- Fungsi untuk membuat item antrian ---
+            function createQueueItem(fileObject) {
+                const item = document.createElement('div');
+                item.className = 'queue-item status-pending'; // Status awal
+                item.id = `queue-item-${fileObject.globalIndex}`;
+                
+                // Encode nama file untuk URL
+                const safePath = `safe-file://${currentInputPath}/${encodeURIComponent(fileObject.filename)}`;
+                
+                item.innerHTML = `
+                    <img class="queue-thumbnail" src="${BLANK_SVG}" data-src="${safePath}" alt="thumbnail" 
+                         onerror="this.src='${PLACEHOLDER_IMG}'; this.onerror=null;">
+                    <div class="status-icon">
+                        <!-- Loading Spinner -->
+                        ${ICON_LOADING}
+                        <!-- Checkmark -->
+                        ${ICON_CHECK}
+                        <!-- Error X -->
+                        ${ICON_ERROR}
+                        <!-- --- PENAMBAHAN: Ikon Pending --- -->
+                        ${ICON_PENDING}
+                    </div>
+                    <div class="eye-icon">
+                        ${ICON_EYE}
+                    </div>
+                    <span class="queue-filename">${fileObject.filename}</span>
+                `;
+                // --- PERBAIKAN: Hapus baris ini. Biarkan CSS yang mengatur display. ---
+                // item.querySelector('.status-icon').style.display = 'none'; 
+                return item;
+            }
+            
+            // --- Fungsi untuk update progress bar ---
+            function updateProgress(processed, total) {
+                const percent = (total === 0) ? 0 : Math.round((processed / total) * 100);
+                const offset = progressRingCircumference - (percent / 100) * progressRingCircumference;
+                
+                progressRingCircle.style.strokeDashoffset = offset;
+                progressRingText.textContent = `${percent}%`;
+                
+                // Update counter di atas progress bar
+                queueProcessedCount.textContent = processed;
+                
+                // Update counter di panel log (jika masih ingin mempertahankannya)
+                if(processedCountEl) processedCountEl.textContent = processed;
+            }
+
+            // --- PERBAIKAN: Logika Browse Input ---
+            document.getElementById('browse-input').addEventListener('click', async () => {
+                const path = await window.electronAPI.selectFolder();
+                if (path) {
+                    await loadAndDisplayQueue(path); // Panggil fungsi terpusat
+                    saveSettings(); // Simpan path baru
+                }
+            });
+
+            document.getElementById('browse-output').addEventListener('click', async () => {
+                 const path = await window.electronAPI.selectFolder();
+                 if (path) {
+                    outputFolderEl.value = path;
+                    saveSettings();
+                 }
+            });
+            
+            function createProcessButton() {
+                const btn = document.createElement('button');
+                btn.id = 'process-btn';
+                btn.className = 'btn btn-primary w-full py-2 text-sm';
+                btn.textContent = 'Start Batch Processing';
+                btn.addEventListener('click', startProcess);
+                return btn;
+            }
+            function createCancelButton() {
+                const btn = document.createElement('button');
+                btn.id = 'cancel-btn';
+                btn.className = 'btn btn-cancel w-full py-2 text-sm';
+                btn.textContent = 'Cancel Processing';
+                btn.addEventListener('click', cancelProcess);
+                return btn;
+            }
+            
+            function startProcess() {
+                const isPaid = apiKeyPaidEl.checked;
+                const settings = {};
+                document.querySelectorAll('.setting-input').forEach(input => {
+                     if (input.type === 'checkbox') {
+                         settings[input.id] = input.checked;
+                     } else {
+                         settings[input.id] = input.type === 'number' ? parseInt(input.value) : input.value;
+                     }
+                });
+
+                // Terapkan pengaturan default 'Gratis' jika tidak dicentang
+                if (!isPaid) {
+                    settings.workers = 1;
+                    settings.delay = 5;
+                    settings.rateLimit = 10;
+                    settings.models = FREE_MODEL_DEFAULT; // Kirim model default gratis
+                    logMessage({ message: `Mode 'Api Key Paid' tidak dicentang. Menjalankan dengan pengaturan gratis (1 worker, 5s delay, 10 RPM, model ${settings.models}).`, type: 'info' });
+                }
+                
+                settings.inputFolder = inputFolderEl.value;
+                settings.outputFolder = outputFolderEl.value;
+                // Ambil hanya 5 API key pertama
+                settings.apiKeys = apiKeyEl.value.trim().split('\n').filter(k => k).slice(0, 5);
+                
+                if (!settings.inputFolder || !settings.outputFolder) return logMessage({ message: "ERROR: Input and Output folders must be selected.", type: 'error' });
+                if (settings.apiKeys.length === 0) return logMessage({ message: "ERROR: At least one API Key is required.", type: 'error' });
+                
+                processControls.innerHTML = '';
+                processControls.appendChild(createCancelButton());
+                window.electronAPI.startProcessing(settings);
+            }
+            
+            async function cancelProcess() {
+                const confirmed = await window.electronAPI.showCancelConfirmation();
+                if (confirmed) {
+                    const btn = document.getElementById('cancel-btn');
+                    if (btn) { btn.disabled = true; btn.textContent = 'Cancelling...'; }
+                }
+            }
+            processControls.innerHTML = '';
+            processControls.appendChild(createProcessButton());
+            
+            apiKeyEl.addEventListener('input', async () => { 
+                await window.electronAPI.saveKeys(apiKeyEl.value); 
+            });
+            
+            async function loadApiKeys() { 
+                const result = await window.electronAPI.loadKeys();
+                if(result.success) {
+                    const keys = (result.keys || "").split('\n');
+                    const validKeys = keys.filter(k => k.trim());
+                    if (validKeys.length > 5) {
+                         logMessage({ message: `Peringatan: ${validKeys.length} API key ditemukan. Hanya 5 pertama yang akan digunakan.`, type: 'warning' });
+                         apiKeyEl.value = validKeys.slice(0, 5).join('\n');
+                         await window.electronAPI.saveKeys(apiKeyEl.value);
+                    } else {
+                        apiKeyEl.value = result.keys;
+                    }
+                    if (validKeys.length > 0) {
+                        logMessage({ message: "Saved API keys loaded.", type: 'info' });
+                    }
+                }
+            }
+            
+            document.getElementById('delete-keys-btn').addEventListener('click', async () => {
+                 const result = await window.electronAPI.deleteKeys();
+                 if(result.success) {
+                    apiKeyEl.value = "";
+                 }
+                 logMessage({ message: result.message, type: result.success ? 'success' : 'error' });
+            });
+            
+            checkApiBtn.addEventListener('click', async () => {
+                const allKeys = apiKeyEl.value.trim().split('\n').filter(k => k).slice(0, 5);
+                
+                // --- PERBAIKAN: Kirim sinyal 'CHECK_FREE_MODELS' jika mode gratis ---
+                let modelToCheck;
+                if (apiKeyPaidEl.checked) {
+                    // Mode 'Paid': Kirim model yang dipilih
+                    modelToCheck = document.getElementById('models').value;
+                } else {
+                    // Mode 'Free': Kirim sinyal 'CHECK_FREE_MODELS'
+                    modelToCheck = 'CHECK_FREE_MODELS';
+                    logMessage({ message: `Mode 'Api Key Paid' tidak dicentang. Memeriksa API dengan semua model gratis (Sinyal: ${modelToCheck})...`, type: 'info' });
+                }
+                
+                await window.electronAPI.checkApi(allKeys, modelToCheck);
+            });
+
+            document.getElementById('import-keys-btn').addEventListener('click', async () => { 
+                const result = await window.electronAPI.importKeysFromTxt();
+                if (result.success) {
+                    const keys = (result.keys || "").split('\n').filter(k => k.trim());
+                     if (keys.length > 5) {
+                         logMessage({ message: `Peringatan: ${keys.length} API key diimpor. Hanya 5 pertama yang akan digunakan.`, type: 'warning' });
+                         apiKeyEl.value = keys.slice(0, 5).join('\n');
+                     } else {
+                         apiKeyEl.value = keys.join('\n');
+                     }
+                    await window.electronAPI.saveKeys(apiKeyEl.value);
+                    logMessage({ message: 'Successfully imported keys from file.', type: 'success' });
+                } else if (result.message) {
+                    logMessage({ message: result.message, type: 'warning' });
+                }
+            });
+            document.getElementById('export-keys-btn').addEventListener('click', async () => { 
+                const keys = apiKeyEl.value;
+                if (!keys.trim()) return logMessage({ message: 'API Key field is empty, nothing to export.', type: 'warning' });
+                const result = await window.electronAPI.exportKeysToTxt(keys);
+                if (result.success) logMessage({ message: `Successfully exported keys to: ${result.filePath}`, type: 'success' });
+                else if (result.message) logMessage({ message: result.message, type: 'warning' });
+            });
+            document.getElementById('clear-log-btn').addEventListener('click', () => { logsContainer.innerHTML = ''; });
+
+            // --- Listeners dari Main Process ---
+            window.electronAPI.onLogMessage((logData) => { logMessage(logData); });
+
+            // --- Listener BARU: Terima path folder input yang divalidasi ---
+            window.electronAPI.onInputFolderSelected((path) => {
+                currentInputPath = path.replace(/\\/g, '/');
+                inputFolderEl.value = currentInputPath;
+                // Jangan panggil loadAndDisplayQueue di sini,
+                // biarkan dipanggil oleh 'select-folder' atau 'load-settings'
+            });
+
+            window.electronAPI.onUpdateTotalCount((count) => {
+                totalFiles = count;
+                // if(totalCountEl) totalCountEl.textContent = totalFiles; // Hapus counter log lama
+                queueTotalCount.textContent = totalFiles; // Update panel antrian
+                finishedFiles = 0;
+                // if(processedCountEl) processedCountEl.textContent = finishedFiles;
+                updateProgress(0, totalFiles); // Reset progress bar
+            });
+
+            // --- PERBAIKAN: Logika onProcessingStart ---
+            window.electronAPI.onProcessingStart(() => {
+                finishedFiles = 0;
+                updateProgress(0, totalFiles); // Reset progress bar
+                
+                // Reset semua item yang 'selesai' dari run sebelumnya ke 'pending'
+                queuePlaceholder.style.display = 'none';
+                document.querySelectorAll('#queue-list .queue-item.status-success, #queue-list .queue-item.status-failed').forEach(item => {
+                    item.className = 'queue-item status-pending';
+                    // --- PERBAIKAN: Hapus baris ini. Biarkan CSS yang mengatur. ---
+                    // item.querySelector('.status-icon').style.display = 'none'; 
+                });
+                
+                // JANGAN set semua ke 'processing' di sini
+            });
+            
+            // --- DIPERBARUI: Listener untuk status item ---
+            // Mengganti onUpdateImageMetadata dengan onUpdateImageStatus
+            window.electronAPI.onUpdateImageStatus((data) => {
+                // 'data' berisi { index: 0, status: 'processing' | 'success' | 'failed' }
+                
+                const item = document.getElementById(`queue-item-${data.index}`);
+                if (!item) return;
+
+                // Set status baru berdasarkan data
+                item.className = `queue-item status-${data.status}`;
+                
+                // --- PERBAIKAN: Hapus semua logika 'if/else' untuk 'style.display'. ---
+                // CSS akan secara otomatis menampilkan/menyembunyikan ikon yang benar
+                // berdasarkan 'status-...' class di atas.
+                
+                // Tampilkan/sembunyikan ikon status berdasarkan status baru
+                // const iconEl = item.querySelector('.status-icon');
+                // if (data.status === 'pending') {
+                //     iconEl.style.display = 'none';
+                // } else {
+                //     iconEl.style.display = 'flex';
+                // }
+
+                // Hanya update counter jika statusnya final (bukan 'processing')
+                if (data.status === 'success' || data.status === 'failed') {
+                    finishedFiles++;
+                    updateProgress(finishedFiles, totalFiles);
+                }
+            });
+            
+            window.electronAPI.onProcessingFinished(() => {
+                processControls.innerHTML = '';
+                processControls.appendChild(createProcessButton());
+            });
+            
+            // Muat pengaturan di akhir untuk memicu pemuatan folder (jika ada)
+            await loadApiKeys(); // Muat kunci dulu
+            await loadSettings(); // Muat pengaturan (ini akan memicu loadAndDisplayQueue)
+        });
+    </script>
+</body>
+</html>
